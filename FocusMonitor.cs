@@ -1,76 +1,78 @@
+using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Automute;
-
-public class FocusMonitor : IDisposable
+namespace Automute
 {
-    private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
-    private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
-
-    private delegate void WinEventDelegate(
-        IntPtr hWinEventHook, uint eventType, IntPtr hwnd,
-        int idObject, int idChild, uint dwEventThread, uint dwmsEventTime);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr SetWinEventHook(
-        uint eventMin, uint eventMax, IntPtr hmodWinEventProc,
-        WinEventDelegate lpfnWinEventProc, uint idProcess, uint idThread, uint dwFlags);
-
-    [DllImport("user32.dll")]
-    private static extern bool UnhookWinEvent(IntPtr hWinEventHook);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetForegroundWindow();
-
-    [DllImport("user32.dll")]
-    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-
-    private IntPtr _hook;
-    private WinEventDelegate? _delegate; // prevent GC
-    private Action<int, string>? _onFocusChanged;
-
-    public void Start(Action<int, string> onFocusChanged)
+    public class FocusMonitor : IDisposable
     {
-        _onFocusChanged = onFocusChanged;
-        _delegate = OnWinEvent;
-        _hook = SetWinEventHook(
-            EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND,
-            IntPtr.Zero, _delegate, 0, 0, WINEVENT_OUTOFCONTEXT);
-    }
+        private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
+        private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
 
-    private void OnWinEvent(IntPtr hWinEventHook, uint eventType, IntPtr hwnd,
-        int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
-    {
-        try
+        private delegate void WinEventDelegate(
+            IntPtr hWinEventHook, uint eventType, IntPtr hwnd,
+            int idObject, int idChild, uint dwEventThread, uint dwmsEventTime);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SetWinEventHook(
+            uint eventMin, uint eventMax, IntPtr hmodWinEventProc,
+            WinEventDelegate lpfnWinEventProc, uint idProcess, uint idThread, uint dwFlags);
+
+        [DllImport("user32.dll")]
+        private static extern bool UnhookWinEvent(IntPtr hWinEventHook);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+        private IntPtr _hook;
+        private WinEventDelegate _delegate;
+        private Action<int, string> _onFocusChanged;
+
+        public void Start(Action<int, string> onFocusChanged)
         {
-            GetWindowThreadProcessId(hwnd, out uint pid);
-            if (pid == 0) return;
-            var proc = Process.GetProcessById((int)pid);
-            _onFocusChanged?.Invoke((int)pid, proc.ProcessName);
+            _onFocusChanged = onFocusChanged;
+            _delegate = OnWinEvent;
+            _hook = SetWinEventHook(
+                EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND,
+                IntPtr.Zero, _delegate, 0, 0, WINEVENT_OUTOFCONTEXT);
         }
-        catch { }
-    }
 
-    public static (int pid, string name)? GetCurrentForeground()
-    {
-        try
+        private void OnWinEvent(IntPtr hWinEventHook, uint eventType, IntPtr hwnd,
+            int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
         {
-            var hwnd = GetForegroundWindow();
-            GetWindowThreadProcessId(hwnd, out uint pid);
-            if (pid == 0) return null;
-            var proc = Process.GetProcessById((int)pid);
-            return ((int)pid, proc.ProcessName);
+            try
+            {
+                GetWindowThreadProcessId(hwnd, out uint pid);
+                if (pid == 0) return;
+                var proc = Process.GetProcessById((int)pid);
+                _onFocusChanged?.Invoke((int)pid, proc.ProcessName);
+            }
+            catch { }
         }
-        catch { return null; }
-    }
 
-    public void Dispose()
-    {
-        if (_hook != IntPtr.Zero)
+        public static Tuple<int, string> GetCurrentForeground()
         {
-            UnhookWinEvent(_hook);
-            _hook = IntPtr.Zero;
+            try
+            {
+                var hwnd = GetForegroundWindow();
+                GetWindowThreadProcessId(hwnd, out uint pid);
+                if (pid == 0) return null;
+                var proc = Process.GetProcessById((int)pid);
+                return Tuple.Create((int)pid, proc.ProcessName);
+            }
+            catch { return null; }
+        }
+
+        public void Dispose()
+        {
+            if (_hook != IntPtr.Zero)
+            {
+                UnhookWinEvent(_hook);
+                _hook = IntPtr.Zero;
+            }
         }
     }
 }

@@ -1,40 +1,50 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Text.Json;
 
-namespace Automute;
-
-public class AppSettings
+namespace Automute
 {
-    public string? TargetProcessName { get; set; }
-    public List<string> MuteList { get; set; } = new();
-    public List<string> DontMuteList { get; set; } = new();
-
-    private static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Focusmute", "settings.json");
-
-    public static AppSettings Load()
+    public class AppSettings
     {
-        try
+        public string TargetProcessName { get; set; }
+        public List<string> MuteList { get; set; } = new List<string>();
+        public List<string> DontMuteList { get; set; } = new List<string>();
+
+        private static string FilePath
         {
-            if (File.Exists(FilePath))
+            get
             {
-                var json = File.ReadAllText(FilePath);
-                return JsonSerializer.Deserialize<AppSettings>(json) ?? new();
+                return Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Focusmute", "settings.json");
             }
         }
-        catch { }
-        return new();
-    }
 
-    public void Save()
-    {
-        try
+        public static AppSettings Load()
         {
-            var dir = Path.GetDirectoryName(FilePath)!;
-            Directory.CreateDirectory(dir);
-            var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(FilePath, json);
+            try
+            {
+                if (File.Exists(FilePath))
+                {
+                    var json = File.ReadAllText(FilePath);
+                    return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+                }
+            }
+            catch { }
+            return new AppSettings();
         }
-        catch { }
+
+        public void Save()
+        {
+            try
+            {
+                var dir = Path.GetDirectoryName(FilePath);
+                Directory.CreateDirectory(dir);
+                var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
+                File.WriteAllText(FilePath, json);
+            }
+            catch { }
+        }
     }
 }

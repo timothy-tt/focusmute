@@ -18,7 +18,8 @@ Uses Windows `SetWinEventHook` for instant, event-driven focus detection (no pol
 - **Selective muting** — choose exactly which apps to mute or leave alone
 - **Remembers your settings** — persists across restarts
 - **System tray** — closing the window minimizes to tray, right-click to show or quit
-- **Portable** — single .exe, no installer needed
+- **Portable** — single .exe (~42 KB), no installer needed
+- **No runtime install required** — runs on any Windows 10/11 (.NET Framework 4.8 is pre-installed)
 
 ## Download
 
@@ -26,13 +27,13 @@ Grab `Focusmute.exe` from the [Releases](../../releases) page.
 
 ## Build from source
 
-Requires [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0).
+Requires [.NET SDK](https://dotnet.microsoft.com/download).
 
 ```
-dotnet publish Focusmute.csproj -c Release
+dotnet build Focusmute.csproj -c Release
 ```
 
-Output: `bin\Release\net9.0-windows\win-x64\publish\Focusmute.exe`
+Output: `bin\Release\net48\Focusmute.exe`
 
 ## License
 

@@ -1,25 +1,31 @@
-namespace Automute;
+using System;
+using System.IO;
+using System.Windows.Forms;
 
-static class Program
+namespace Automute
 {
-    [STAThread]
-    static void Main()
+    static class Program
     {
-        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-        Application.ThreadException += (_, e) =>
+        [STAThread]
+        static void Main()
         {
-            File.AppendAllText("automute_crash.log",
-                $"[{DateTime.Now}] UI Thread: {e.Exception}\n\n");
-            MessageBox.Show(e.Exception.ToString(), "Automute Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        };
-        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-        {
-            File.AppendAllText("automute_crash.log",
-                $"[{DateTime.Now}] AppDomain: {e.ExceptionObject}\n\n");
-            MessageBox.Show(e.ExceptionObject.ToString(), "Automute Fatal Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        };
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (_, e) =>
+            {
+                File.AppendAllText("focusmute_crash.log",
+                    string.Format("[{0}] UI Thread: {1}\n\n", DateTime.Now, e.Exception));
+                MessageBox.Show(e.Exception.ToString(), "Focusmute Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            };
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            {
+                File.AppendAllText("focusmute_crash.log",
+                    string.Format("[{0}] AppDomain: {1}\n\n", DateTime.Now, e.ExceptionObject));
+                MessageBox.Show(e.ExceptionObject.ToString(), "Focusmute Fatal Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            };
 
-        ApplicationConfiguration.Initialize();
-        Application.Run(new Form1());
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new Form1());
+        }
     }
 }
